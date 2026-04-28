@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИИ-тренажер «Вектор»</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
+        h1 { color: #1a73e8; text-align: center; }
+        .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .input-group { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 5px solid #1a73e8; }
+        input { width: 50px; padding: 5px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #1a73e8; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        button:hover { background: #1557b0; }
+        .result-box { margin-top: 20px; padding: 15px; background: #e8f0fe; border-radius: 8px; min-height: 100px; }
+        .formula { font-family: "Times New Roman", serif; font-style: italic; background: #fff; padding: 2px 5px; border-radius: 3px; border: 1px solid #ddd; }
+        canvas { background: white; border: 1px solid #eee; margin-top: 20px; }
+        .game-section { border-top: 2px solid #eee; margin-top: 20px; padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📐 Тренажер «Вектор»</h1>
+
+    <div class="grid-layout">
+        <div class="input-group">
+            <h3>Вектор AB (по точкам)</h3>
+            Точка A: (<input type="number" id="ax" value="0">, <input type="number" id="ay" value="0">)<br>
+            Точка B: (<input type="number" id="bx" value="3">, <input type="number" id="by" value="4">)
+            <button onclick="calculateVector()">Построить и вычислить</button>
+        </div>
+
+        <div class="input-group">
+            <h3>Второй вектор (для сравнения)</h3>
+            Координаты: {<input type="number" id="cx" value="0">; <input type="number" id="cy" value="1">}
+            <button onclick="checkRelationship()">Проверить связь</button>
+        </div>
+    </div>
+
+    <canvas id="vectorChart" width="400" height="400"></canvas>
+
+    <div class="result-box" id="results">
+        Здесь появятся результаты вычислений и формулы...
+    </div>
+
+    <div class="game-section">
+        <h3>🎯 Мини-игра: Угадай длину</h3>
+        <p id="game-task">Нажми кнопку, чтобы получить случайный вектор.</p>
+        <input type="number" id="user-guess" placeholder="Длина?">
+        <button onclick="startMiniGame()" style="background: #34a853;">Новый вектор</button>
+        <button onclick="checkGuess()">Проверить ответ</button>
+        <p id="game-feedback"></p>
+    </div>
+</div>
+
+<script>
+    let chart;
+    let targetLength = 0;
+
+    function initChart() {
+        const ctx = document.getElementById('vectorChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Вектор AB',
+                    data: [],
+                    borderColor: '#1a73e8',
+                    showLine: true,
+                    arrowHeadLength: 10,
+                    fill: false
+                }]
+            },
+            options: {
+                scales: {
+                    x: { min: -10, max: 10, grid: { color: '#ccc' } },
+                    y: { min: -10, max: 10, grid: { color: '#ccc' } }
+                }
+            }
+        });
+    }
+
+    function calculateVector() {
+        const ax = parseFloat(document.getElementById('ax').value);
+        const ay = parseFloat(document.getElementById('ay').value);
+        const bx = parseFloat(document.getElementById('bx').value);
+        const by = parseFloat(document.getElementById('by').value);
+
+        const vx = bx - ax;
+        const vy = by - ay;
+        const length = Math.sqrt(vx*vx + vy*vy).toFixed(2);
+
+        document.getElementById('results').innerHTML = `
+            <b>Координаты:</b> AB = {x<sub>B</sub>-x<sub>A</sub>; y<sub>B</sub>-y<sub>A</sub>} = {${vx}; ${vy}}<br>
+            <b>Длина:</b> |AB| = &radic;(x<sup>2</sup> + y<sup>2</sup>) = &radic;(${vx}<sup>2</sup> + ${vy}<sup>2</sup>) = <b>${length}</b>
+        `;
+
+        chart.data.datasets[0].data = [{x: ax, y: ay}, {x: bx, y: by}];
+        chart.update();
+    }
+
+    function checkRelationship() {
+        const ax = parseFloat(document.getElementById('ax').value);
+        const ay = parseFloat(document.getElementById('ay').value);
+        const bx = parseFloat(document.getElementById('bx').value);
+        const by = parseFloat(document.getElementById('by').value);
+        
+        const v1x = bx - ax;
+        const v1y = by - ay;
+        const v2x = parseFloat(document.getElementById('cx').value);
+        const v2y = parseFloat(document.getElementById('cy').value);
+
+        const scalar = v1x * v2x + v1y * v2y;
+        const collinear = (v1x * v2y === v1y * v2x) ? "Да" : "Нет";
+
+        document.getElementById('results').innerHTML += `
+            <hr>
+            <b>Скалярное произведение:</b> x<sub>1</sub>x<sub>2</sub> + y<sub>1</sub>y<sub>2</sub> = ${scalar}<br>
+            <b>Перпендикулярны:</b> ${scalar === 0 ? "✅ Да" : "❌ Нет"}<br>
+            <b>Коллинеарны:</b> ${collinear}
+        `;
+    }
+
+    function startMiniGame() {
+        const rx = Math.floor(Math.random() * 8) + 1;
+        const ry = Math.floor(Math.random() * 8) + 1;
+        targetLength = Math.sqrt(rx*rx + ry*ry).toFixed(2);
+        document.getElementById('game-task').innerText = `Найди длину вектора с координатами {${rx}; ${ry}} (округли до 2 знаков)`;
+        document.getElementById('game-feedback').innerText = "";
+    }
+
+    function checkGuess() {
+        const guess = parseFloat(document.getElementById('user-guess').value);
+        if (guess == targetLength) {
+            document.getElementById('game-feedback').innerText = "✅ Верно! Ты мастер векторов.";
+        } else {
+            document.getElementById('game-feedback').innerText = `❌ Ошибка. Правильный ответ: ${targetLength}`;
+        }
+    }
+
+    window.onload = initChart;
+</script>
+</body>
+</html>
